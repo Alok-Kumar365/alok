@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERP Portal System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e8ba3 100%);
+            min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 15px;
+        }
+        .container {
+            background: rgba(255,255,255,0.95); border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px; max-width: 600px; width: 100%;
+            box-sizing: border-box;
+        }
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h1 { color: #1e3c72; font-size: clamp(20px,5vw,28px); margin-bottom: 8px; word-wrap: break-word; }
+        .header p { color: #2a5298; font-size: clamp(12px,3vw,14px); }
+        .section-selector { display:flex; gap:8px; margin-bottom:25px; flex-wrap:wrap; }
+        .section-btn {
+            flex:1; min-width:calc(33.333% - 6px); padding:12px 8px; background:#e3f2fd; border:2px solid #2196f3;
+            border-radius:10px; color:#1976d2; font-weight:600; font-size:clamp(12px,3vw,14px); cursor:pointer;
+            transition:all .3s; white-space:nowrap;
+        }
+        .section-btn:hover { background:#bbdefb; transform:translateY(-2px); }
+        .section-btn.active { background: linear-gradient(135deg,#1e3c72,#2a5298); color:white; border-color:#1e3c72; }
+        .login-section { display:none; }
+        .login-section.active { display:block; animation: fadeIn .5s; }
+        @keyframes fadeIn { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+        .form-group { margin-bottom:18px; }
+        label { display:block; color:#1e3c72; font-weight:600; margin-bottom:6px; font-size:clamp(12px,3vw,14px); }
+        input, select {
+            width:100%; padding:12px; border:2px solid #90caf9; border-radius:8px; font-size:clamp(13px,3vw,14px);
+            transition:border-color .3s; background:white;
+        }
+        input:focus, select:focus { outline:none; border-color:#1976d2; }
+        .captcha-container { display:flex; gap:8px; align-items:center; margin-bottom:18px; }
+        .captcha-box {
+            flex:1; background: linear-gradient(135deg,#64b5f6,#42a5f5); padding:12px; border-radius:8px; text-align:center;
+            font-size:clamp(18px,5vw,24px); font-weight:bold; color:white; letter-spacing:clamp(4px,2vw,8px); user-select:none;
+            font-family:'Courier New', monospace; word-break:break-all;
+        }
+        .refresh-btn { padding:12px 12px; background:#1976d2; color:white; border:none; border-radius:8px; cursor:pointer;
+            font-size:clamp(16px,4vw,18px); transition:background .3s; min-width:45px;
+        }
+        .refresh-btn:hover { background:#1565c0; }
+        .generate-otp-btn {
+            padding:10px 12px; background:#43a047; color:white; border:none; border-radius:8px; cursor:pointer;
+            font-size:clamp(13px,3vw,15px); transition:background .2s; min-width:110px;
+        }
+        .generate-otp-btn:hover { background:#388e3c; }
+
+        .btn-group { display:flex; gap:10px; margin-top:20px; }
+        .btn { flex:1; padding:14px 10px; border:none; border-radius:8px; font-weight:600; cursor:pointer; transition:all .3s;
+            font-size:clamp(13px,3vw,15px); white-space:nowrap;
+        }
+        .login-btn { background: linear-gradient(135deg,#1e3c72,#2a5298); color:white; }
+        .login-btn:hover { transform:translateY(-2px); box-shadow:0 5px 15px rgba(30,60,114,0.4); }
+        .back-btn { background:#90caf9; color:#1565c0; }
+        .back-btn:hover { background:#64b5f6; }
+        .forgot-password { text-align:center; margin-top:15px; }
+        .forgot-password a { color:#1976d2; text-decoration:none; font-size:clamp(12px,3vw,14px); font-weight:600; }
+        .forgot-password a:hover { text-decoration:underline; }
+        .otp-note { background:#e3f2fd; padding:10px; border-radius:8px; margin-bottom:15px; font-size:clamp(11px,2.5vw,13px); color:#1565c0; text-align:center; }
+        .demo-info { background:#fff3e0; border-left:4px solid #ff9800; padding:12px; margin-top:20px; border-radius:5px; }
+        .demo-info h3 { color:#e65100; font-size:clamp(12px,3vw,14px); margin-bottom:8px; }
+        .demo-info p { font-size:clamp(10px,2.5vw,12px); color:#f57c00; margin:4px 0; word-wrap:break-word; }
+
+        /* OTP modal */
+        .otp-modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.35); display:none; justify-content:center; align-items:center; z-index:9999; }
+        .otp-modal { background:white; padding:18px; border-radius:10px; width:320px; max-width:90%; text-align:center; box-shadow:0 8px 30px rgba(0,0,0,0.3); }
+        .otp-code { font-family:'Courier New', monospace; font-weight:700; font-size:26px; margin:10px 0; color:#1e3c72; letter-spacing:4px; }
+        .otp-actions { display:flex; gap:8px; margin-top:10px; }
+        .otp-actions button { flex:1; padding:10px; border-radius:8px; border:none; cursor:pointer; font-weight:600; }
+        .copy-btn { background:#1976d2; color:white; }
+        .close-btn { background:#e0e0e0; color:#333; }
+
+        /* responsive tweaks */
+        @media (max-width:480px) {
+            .container { padding:20px; border-radius:15px; }
+            .section-btn { padding:10px 6px; min-width:calc(33.333% - 4px); }
+            .captcha-box { padding:10px; letter-spacing:3px; }
+            .refresh-btn { min-width:40px; padding:10px 8px; }
+            .generate-otp-btn { min-width:80px; padding:8px 10px; font-size:13px; }
+            .demo-info { padding:10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" role="main">
+        <div class="header">
+            <h1>🎓 ERP Portal System</h1>
+            <p>Integrated Campus Management</p>
+        </div>
+
+        <div class="section-selector" role="tablist" aria-label="User sections">
+            <button class="section-btn active" onclick="showSection('student', this)" role="tab" aria-controls="student">Student</button>
+            <button class="section-btn" onclick="showSection('staff', this)" role="tab" aria-controls="staff">Staff</button>
+            <button class="section-btn" onclick="showSection('admin', this)" role="tab" aria-controls="admin">Admin</button>
+        </div>
+
+        <!-- Student Section -->
+        <div id="student" class="login-section active" role="tabpanel">
+            <div class="form-group">
+                <label for="student-username">Username</label>
+                <input type="text" id="student-username" placeholder="Enter your username" >
+            </div>
+            <div class="form-group">
+                <label for="student-password">Password</label>
+                <input type="password" id="student-password" placeholder="Enter your password" >
+            </div>
+
+            <div class="form-group">
+                <label for="student-otp">Enter OTP</label>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;">
+                    <input type="text" id="student-otp" placeholder="Click 'Generate OTP' to create OTP" maxlength="6" style="flex:1">
+                    <button type="button" class="generate-otp-btn" onclick="generateOtp('student')" title="Generate OTP">Generate OTP</button>
+                </div>
+            </div>
+
+            <div class="captcha-container">
+                <div class="captcha-box" id="student-captcha" aria-hidden="true"></div>
+                <button class="refresh-btn" onclick="generateCaptcha('student')" title="Refresh Captcha" aria-label="Refresh captcha">↻</button>
+            </div>
+            <div class="form-group">
+                <label for="student-captcha-input">Enter Captcha</label>
+                <input type="text" id="student-captcha-input" placeholder="Enter captcha shown above" autocomplete="off">
+            </div>
+            <div class="btn-group">
+                <button class="btn back-btn" onclick="clearForm('student')">Back</button>
+                <button class="btn login-btn" onclick="login('student')" >Login</button>
+            </div>
+            <div class="forgot-password">
+                <a href="#" onclick="forgotPassword('student')">Forgot Password?</a>
+            </div>
+            <div class="demo-info">
+                <h3>Demo Student Credentials:</h3>
+                <p><strong>Username:</strong> student001</p>
+                <p><strong>Password:</strong> student@123</p>
+            </div>
+        </div>
+
+        <!-- Staff Section -->
+        <div id="staff" class="login-section" role="tabpanel" hidden>
+            <div class="form-group">
+                <label for="staff-role">Select Role</label>
+                <select id="staff-role" onchange="updateStaffCredentials()">
+                    <option value="">-- Select Role --</option>
+                    <option value="director">Director</option>
+                    <option value="hod">HOD</option>
+                    <option value="dean">Dean</option>
+                    <option value="faculty">Faculty</option>
+                    <option value="librarian">Librarian</option>
+                    <option value="warden">Warden</option>
+                    <option value="caretaker">Caretaker</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="staff-username">Username</label>
+                <input type="text" id="staff-username" placeholder="Enter your username" autocomplete="off" autofill="off" >
+            </div>
+            <div class="form-group">
+                <label for="staff-password">Password</label>
+                <input type="password" id="staff-password" placeholder="Enter your password" autocomplete="off" autofill="off" >
+            </div>
+
+            <div class="form-group">
+                <label for="staff-otp">Enter OTP</label>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <input type="text" id="staff-otp" placeholder="Click 'Generate OTP' to create OTP" maxlength="6" style="flex:1">
+                    <button type="button" class="generate-otp-btn" onclick="generateOtp('staff')" title="Generate OTP">Generate OTP</button>
+                </div>
+            </div>
+
+            <div class="captcha-container">
+                <div class="captcha-box" id="staff-captcha" aria-hidden="true"></div>
+                <button class="refresh-btn" onclick="generateCaptcha('staff')" title="Refresh Captcha" aria-label="Refresh captcha">↻</button>
+            </div>
+            <div class="form-group">
+                <label for="staff-captcha-input">Enter Captcha</label>
+                <input type="text" id="staff-captcha-input" placeholder="Enter captcha shown above" autocomplete="off">
+            </div>
+            <div class="btn-group">
+                <button class="btn back-btn" onclick="clearForm('staff')">Back</button>
+                <button class="btn login-btn" onclick="login('staff')">Login</button>
+            </div>
+            <div class="forgot-password">
+                <a href="#" onclick="forgotPassword('staff')">Forgot Password?</a>
+            </div>
+            <div class="demo-info">
+                <h3>Demo Staff Credentials:</h3>
+                <p><strong>Director:</strong> director001 / dir@123</p>
+                <p><strong>HOD:</strong> hod001 / hod@123</p>
+                <p><strong>Dean:</strong> dean001 / dean@123</p>
+                <p><strong>Faculty:</strong> faculty001 / fac@123</p>
+                <p><strong>Librarian:</strong> librarian001 / lib@123</p>
+                <p><strong>Warden:</strong> warden001 / war@123</p>
+                <p><strong>Caretaker:</strong> caretaker001 / care@123</p>
+            </div>
+        </div>
+        <!--login system-->
+        
+
+        <!-- Admin Section -->
+        <div id="admin" class="login-section" role="tabpanel" hidden>
+            <div class="form-group">
+                <label for="admin-username">Username</label>
+                <input type="text" id="admin-username" placeholder="Enter admin username" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="admin-password">Password</label>
+                <input type="password" id="admin-password" placeholder="Enter admin password" autocomplete="off">
+            </div>
+            <div class="otp-note">
+                📱 OTP will be generated and shown on-screen (demo). Enter the OTP to complete login.
+            </div>
+            <div class="form-group">
+                <label for="admin-otp">Enter OTP</label>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <input type="text" id="admin-otp" placeholder="Click 'Generate OTP' to create OTP" maxlength="6" style="flex:1">
+                    <button type="button" class="generate-otp-btn" onclick="generateOtp('admin')" title="Generate OTP">Generate OTP</button>
+                </div>
+            </div>
+            <div class="captcha-container">
+                <div class="captcha-box" id="admin-captcha" aria-hidden="true"></div>
+                <button class="refresh-btn" onclick="generateCaptcha('admin')" title="Refresh Captcha" aria-label="Refresh captcha">↻</button>
+            </div>
+            <div class="form-group">
+                <label for="admin-captcha-input">Enter Captcha</label>
+                <input type="text" id="admin-captcha-input" placeholder="Enter captcha shown above" autocomplete="off">
+            </div>
+            <div class="btn-group">
+                <button class="btn back-btn" onclick="clearForm('admin')">Back</button>
+                <button class="btn login-btn" onclick="window.location.href='admin.html'">Login</button>
+            </div>
+            <div class="forgot-password">
+                <a href="#" onclick="forgotPassword('admin')">Forgot Password?</a>
+            </div>
+            <div class="demo-info">
+                <h3>Demo Admin Credentials:</h3>
+                <p><strong>Username:</strong> admin001</p>
+                <p><strong>Password:</strong> admin@123</p>
+                <p>(OTP removed from static demo info — OTP is generated per attempt)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- OTP Modal -->
+    <div id="otp-modal-backdrop" class="otp-modal-backdrop" onclick="closeOtpModal(event)" aria-hidden="true">
+        <div class="otp-modal" role="dialog" aria-modal="true" aria-labelledby="otp-title" onclick="event.stopPropagation()">
+            <div id="otp-title" style="font-weight:700;color:var(--primary-1);">One-Time Password (OTP)</div>
+            <div class="otp-code" id="otp-code">000000</div>
+            <div style="font-size:13px;color:#333;">This OTP will expire in 2 minutes.</div>
+            <div class="otp-actions">
+                <button class="copy-btn" onclick="copyOtp()">Copy</button>
+                <button class="close-btn" onclick="closeOtpModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const credentials = {
+            student: { username: 'student001', password: 'student@123' },
+            staff: {
+                director: { username: 'director001', password: 'dir@123' },
+                hod: { username: 'hod001', password: 'hod@123' },
+                dean: { username: 'dean001', password: 'dean@123' },
+                faculty: { username: 'faculty001', password: 'fac@123' },
+                librarian: { username: 'librarian001', password: 'lib@123' },
+                warden: { username: 'warden001', password: 'war@123' },
+                caretaker: { username: 'caretaker001', password: 'care@123' }
+            },
+            admin: { username: 'admin001', password: 'admin@123' }
+        };
+
+        const staffPages = {
+            director: 'director_dashboard.html',
+            hod: 'hod_dashboard.html',
+            dean: 'dean_dashboard.html',
+            faculty: 'faculty_dashboard.html',
+            librarian: 'librarian_dashboard.html',
+            warden: 'warden_dashboard.html',
+            caretaker: 'caretaker_dashboard.html'
+        };
+
+        const captchas = {};
+        const otps = {};
+        const otpTimers = {};
+
+        function randomCaptcha(length = 6) {
+            const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+            let out = '';
+            for (let i = 0; i < length; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+            return out;
+        }
+
+        function generateCaptcha(section) {
+            const code = randomCaptcha(6);
+            captchas[section] = code;
+            const el = document.getElementById(`${section}-captcha`);
+            if (el) el.innerText = code;
+            const input = document.getElementById(`${section}-captcha-input`);
+            if (input) input.value = '';
+        }
+
+        function showSection(section, btn) {
+            document.querySelectorAll('.login-section').forEach(s => {
+                s.classList.remove('active');
+                s.hidden = true;
+            });
+            document.querySelectorAll('.section-btn').forEach(b => b.classList.remove('active'));
+            const el = document.getElementById(section); if (el) { el.classList.add('active'); el.hidden = false; }
+            if (btn) btn.classList.add('active');
+            clearForm(section);
+            generateCaptcha(section);
+            // announce role to screen readers
+            el?.setAttribute('aria-hidden','false');
+        }
+
+        function updateStaffCredentials() {
+            const role = document.getElementById('staff-role').value;
+            if (role && credentials.staff[role]) {
+                document.getElementById('staff-username').value = credentials.staff[role].username;
+                document.getElementById('staff-password').value = credentials.staff[role].password;
+            } else {
+                document.getElementById('staff-username').value = '';
+                document.getElementById('staff-password').value = '';
+            }
+        }
+
+        function clearForm(section) {
+            if (section === 'staff') document.getElementById('staff-role').value = '';
+            const username = document.getElementById(`${section}-username`);
+            const password = document.getElementById(`${section}-password`);
+            const captchaInput = document.getElementById(`${section}-captcha-input`);
+            const otpInput = document.getElementById(`${section}-otp`);
+            if (username) username.value = '';
+            if (password) password.value = '';
+            if (captchaInput) captchaInput.value = '';
+            if (otpInput) otpInput.value = '';
+            clearOtp(section);
+            generateCaptcha(section);
+        }
+
+        function validateCaptcha(section) {
+            const userInputEl = document.getElementById(`${section}-captcha-input`);
+            const userInput = userInputEl ? (userInputEl.value || '').toString().trim().toUpperCase() : '';
+            const expected = (captchas[section] || '').toString().trim().toUpperCase();
+            if (!userInput) { alert('Please enter the captcha.'); return false; }
+            if (userInput !== expected) { alert('✗ Captcha mismatch. Please try again.'); generateCaptcha(section); return false; }
+            return true;
+        }
+
+        function generateOtp(section) {
+            const code = Math.floor(100000 + Math.random() * 900000).toString();
+            otps[section] = code;
+            if (otpTimers[section]) clearTimeout(otpTimers[section]);
+            otpTimers[section] = setTimeout(() => { delete otps[section]; }, 120000);
+            const otpInput = document.getElementById(`${section}-otp`);
+            if (otpInput) { otpInput.value = ''; otpInput.focus(); }
+            showOtpModal(code);
+        }
+
+        function clearOtp(section) {
+            if (otpTimers[section]) { clearTimeout(otpTimers[section]); delete otpTimers[section]; }
+            if (otps[section]) delete otps[section];
+        }
+
+        function showOtpModal(code) {
+            const backdrop = document.getElementById('otp-modal-backdrop');
+            const codeEl = document.getElementById('otp-code');
+            codeEl.innerText = code;
+            backdrop.style.display = 'flex';
+            backdrop.setAttribute('aria-hidden','false');
+        }
+
+        function closeOtpModal(event) {
+            if (event && event.target && event.target.id !== 'otp-modal-backdrop') return;
+            const backdrop = document.getElementById('otp-modal-backdrop');
+            backdrop.style.display = 'none';
+            backdrop.setAttribute('aria-hidden','true');
+        }
+
+        function copyOtp() {
+            const code = document.getElementById('otp-code').innerText;
+            navigator.clipboard?.writeText(code).then(() => {
+                alert('OTP copied to clipboard.');
+            }).catch(() => { alert('Could not copy OTP.'); });
+        }
+
+        function forgotPassword(section) {
+            alert(`Password reset link will be sent to your registered email/mobile for ${section} account.`);
+        }
+
+        function login(section) {
+            if (!validateCaptcha(section)) return;
+            const username = (document.getElementById(`${section}-username`) || {}).value || '';
+            const password = (document.getElementById(`${section}-password`) || {}).value || '';
+            const otpInputVal = (document.getElementById(`${section}-otp`) || {}).value || '';
+
+            if (!username || !password) { alert('Please fill in both username and password!'); return; }
+
+            if (!otps[section] || !otpInputVal || otpInputVal !== otps[section]) {
+                generateOtp(section);
+                alert('A new OTP was generated and displayed on-screen. Enter it in the OTP field to continue.');
+                return;
+            }
+
+            clearOtp(section);
+
+            let isValid = false;
+            let destination = null;
+
+            if (section === 'student') {
+                if (username === credentials.student.username && password === credentials.student.password) {
+                    isValid = true; destination = 'student_dashboard.html';
+                }
+            } else if (section === 'admin') {
+                if (username === credentials.admin.username && password === credentials.admin.password) {
+                    isValid = true; destination = 'admin_dashboard.html';
+                }
+            } else if (section === 'staff') {
+                const role = document.getElementById('staff-role').value;
+                if (!role) { alert('Please select a role!'); return; }
+                if (credentials.staff[role]) {
+                    if (username === credentials.staff[role].username && password === credentials.staff[role].password) {
+                        isValid = true;
+                        destination = staffPages[role] || `staff_dashboard.html?role=${encodeURIComponent(role)}`;
+                    }
+                }
+            }
+
+            if (isValid && destination) {
+                alert(`✓ Login Successful!\nWelcome ${username}`);
+                window.location.href = destination;
+            } else {
+                alert('✗ Invalid credentials! Only demo credentials will allow login to the next page. Please try again.');
+                generateCaptcha(section);
+            }
+        }
+
+        // initialize captchas & progressive enhancement for hidden panels
+        document.addEventListener('DOMContentLoaded', () => {
+            ['student','staff','admin'].forEach(s => {
+                generateCaptcha(s);
+                const panel = document.getElementById(s);
+                if (!panel.classList.contains('active')) panel.hidden = true;
+            });
+        });
+        const users = [
+            { username: "director001", password: "dir@123", page: "director_dashboard.html" },
+            { username: "hod001", password: "hod@123", page: "hod_dashboard.html" },
+            { username: "dean001", password: "dean@123", page: "dean_dashboard.html" }
+            , { username: "faculty001",   password: "fac@123",  page: "faculty_dashboard.html" },
+                { username: "librarian001", password: "lib@123",  page: "labrarian.html" },
+                { username: "warden001",    password: "war@123",  page: "warden_dashboard.html" },
+                { username: "caretaker001", password: "care@123", page: "caretaker_dashboard.html" }
+        ];
+
+        // Function to validate login credentials (standalone helper - not used by section login)
+        function validateLogin() {
+            const username = document.getElementById("username")?.value || '';
+            const password = document.getElementById("password")?.value || '';
+            let found = false;
+
+            for (let i = 0; i < users.length; i++) {
+                if (username === users[i].username && password === users[i].password) {
+                    window.location.href = users[i].page;
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                alert("Invalid username or password. Please try again.");
+            }
+        }
+        
+    </script>
+</body>
+</html>
+
+
